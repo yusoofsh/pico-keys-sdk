@@ -159,15 +159,23 @@ void button_wait_start_timeout(uint32_t timeout_seconds) {
         cancel_button = false;
     }
     async_button_wait = true;
-    /* Not read here: core 1 is not locked out. The next poll from button_task() (normally within
-       10 ms) reads it under lockout and records a button that is already held. */
     async_button_pressed = false;
     /* Only a fresh press that begins after this wait counts. A level already
      * held (a press that started before the request, or one carried over
      * from a cancelled or timed-out request) is ignored until a release
      * re-arms the wait; releasing it never authorizes this request. The
-     * first locked poll below re-arms the wait if the button is not held. */
+     * level is sampled here, through the same core-1 lockout as every other
+     * read, so a hold already in progress is recognised without the unlocked
+     * read that could fault the card thread. If the lockout fails the wait
+     * stays unarmed and the first locked poll arms it once the button is
+     * seen released. */
     async_button_armed = false;
+    {
+        bool held = false;
+        if (picok_board_button_read_locked(&held)) {
+            async_button_armed = !held;
+        }
+    }
     async_button_started = board_millis();
     async_button_timeout = button_timeout;
     async_button_led_mode = led_get_mode();
