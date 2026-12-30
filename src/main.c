@@ -170,6 +170,7 @@ int main(void) {
     usb_init();
 
 #ifndef ENABLE_EMULATION
+    picokey_init();
 #ifdef ESP_PLATFORM
     gpio_pad_select_gpio(BOOT_PIN);
     gpio_set_direction(BOOT_PIN, GPIO_MODE_INPUT);
@@ -195,10 +196,6 @@ int main(void) {
 #else
     tusb_init();
 #endif
-#endif
-
-#ifndef ENABLE_EMULATION
-    picokey_init();
 #endif
 
 #ifdef ESP_PLATFORM
